@@ -45,7 +45,7 @@ class SpamCommand(
     private suspend fun CommandExecutionContext.executeModerator() {
         message.reply_to_message?.let { reply ->
             val _ = kotbot.executeSafely(reply.delete)
-            kotbot.executeSafely(reply.banFrom)
+            val _ = kotbot.executeSafely(reply.banFrom)
         }
     }
 

@@ -51,7 +51,7 @@ class CallbackQueryProcessor(
                                 val _ = kotbot.executeSafely(it.delete)
                                 val _ = kotbot.executeSafely(it.banFrom)
 
-                                kotbot.executeSafely(
+                                val _ = kotbot.executeSafely(
                                     EditMessageText(
                                         chat_id = LongChatId(message.chat.id),
                                         message_id = message.message_id,
@@ -79,7 +79,7 @@ class CallbackQueryProcessor(
                                     reason = "Strike by moderator"
                                 )
 
-                                kotbot.executeSafely(
+                                val _ = kotbot.executeSafely(
                                     EditMessageText(
                                         chat_id = LongChatId(message.chat.id),
                                         message_id = message.message_id,
@@ -103,7 +103,7 @@ class CallbackQueryProcessor(
                             ?. let {
                                 val _ = kotbot.executeSafely(it)
 
-                                kotbot.executeSafely(
+                                val _ = kotbot.executeSafely(
                                     EditMessageText(
                                         chat_id = LongChatId(message.chat.id),
                                         message_id = message.message_id,

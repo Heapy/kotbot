@@ -90,7 +90,7 @@ tasks.test {
     }
 }
 
-val manualTests by tasks.registering(Test::class) {
+tasks.register<Test>("manualTests") {
     group = "verification"
     testClassesDirs = sourceSets.getByName("test").output.classesDirs
     classpath = sourceSets.getByName("test").runtimeClasspath
