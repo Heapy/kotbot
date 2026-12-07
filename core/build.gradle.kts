@@ -1,3 +1,5 @@
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+
 plugins {
     `kotbot-publish-conventions`
     `java-test-fixtures`
@@ -56,7 +58,7 @@ tasks.test {
     }
 }
 
-val manualTests by tasks.registering(Test::class) {
+tasks.register<Test>("manualTests") {
     group = "verification"
     testClassesDirs = sourceSets.getByName("test").output.classesDirs
     classpath = sourceSets.getByName("test").runtimeClasspath
@@ -65,4 +67,5 @@ val manualTests by tasks.registering(Test::class) {
     }
 }
 
+@OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin.sourceSets.getByName("main").generatedKotlin.srcDir("src/generated/kotlin")

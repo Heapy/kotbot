@@ -23,7 +23,7 @@ class UserContextService(
 
         message.from?.id?.let { telegramId ->
             userContextDao.get(telegramId)?.let { userContext ->
-                userContextDao.updateStatus(userContext, TelegramUserStatus.BANNED)
+                val _ = userContextDao.updateStatus(userContext, TelegramUserStatus.BANNED)
             }
         }
     }

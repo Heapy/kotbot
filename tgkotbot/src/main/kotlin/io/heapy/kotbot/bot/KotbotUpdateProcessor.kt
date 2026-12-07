@@ -32,7 +32,7 @@ class KotbotUpdateProcessor(
                 append(user.first_name)
                 user.last_name?.let { append(" ").append(it) }
             }
-            userContextDao.insertIfNotExists(user.id, displayName)
+            val _ = userContextDao.insertIfNotExists(user.id, displayName)
         }
 
         val passed = filter
