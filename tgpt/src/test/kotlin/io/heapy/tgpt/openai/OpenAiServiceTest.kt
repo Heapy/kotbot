@@ -1,6 +1,8 @@
 package io.heapy.tgpt.openai
 
 import com.openai.client.okhttp.OpenAIOkHttpClient
+import com.openai.core.jsonMapper
+import com.openai.models.responses.Response
 import com.openai.models.responses.ResponseCreateParams
 import com.openai.models.responses.WebSearchTool
 import com.sun.net.httpserver.HttpServer
@@ -14,12 +16,52 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.net.InetSocketAddress
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
 class OpenAiServiceTest {
+    @Test
+    fun `output keeps text in order and skips missing fields and non-text items`() {
+        val response = jsonMapper().readValue(
+            """
+            {"output":[
+                {"type":"reasoning","summary":[]},
+                {"type":"message"},
+                {"type":"message","content":[
+                    {"type":"output_text","text":"Hello"},
+                    {"type":"refusal","refusal":"ignored"},
+                    {"type":"output_text"}
+                ]},
+                {"type":"message","content":[{"type":"output_text","text":" world"}]}
+            ]}
+            """.trimIndent(),
+            Response::class.java,
+        )
+
+        assertEquals("Hello world", response.outputText())
+    }
+
+    @Test
+    fun `missing output or incomplete token counts do not invent text or costs`() {
+        val response = jsonMapper().readValue("""{"usage":{"input_tokens":8}}""", Response::class.java)
+
+        assertNull(response.outputText())
+        assertNull(response.tokenUsage())
+    }
+
+    @Test
+    fun `missing total is derived from input and output token counts`() {
+        val response = jsonMapper().readValue(
+            """{"usage":{"input_tokens":8,"output_tokens":5}}""",
+            Response::class.java,
+        )
+
+        assertEquals(TokenUsage(8, 5, 13), response.tokenUsage())
+    }
+
     @Test
     fun `Sol requests use explicit reasoning and retain web search and output limits`() = runTest {
         val configuration = OpenAiConfiguration(apiKey = "test-key")
@@ -59,7 +101,7 @@ class OpenAiServiceTest {
                         .build()
                 )
 
-                assertEquals("resp-test", response.id())
+                assertEquals("resp-test", response.idOrThrow())
                 val request = requests.poll(5, TimeUnit.SECONDS)!!
                 assertEquals("gpt-6.1-sol", request.getValue("model").jsonPrimitive.content)
                 assertEquals("medium", request.getValue("reasoning").jsonObject.getValue("effort").jsonPrimitive.content)

@@ -2,7 +2,6 @@ package io.heapy.tgpt.bot
 
 import com.openai.models.ChatModel
 import com.openai.models.responses.EasyInputMessage
-import com.openai.models.responses.Response
 import com.openai.models.responses.ResponseCreateParams
 import com.openai.models.responses.ResponseInputContent
 import com.openai.models.responses.ResponseInputFile
@@ -37,6 +36,8 @@ import io.heapy.tgpt.infra.jdbc.TransactionProvider
 import io.heapy.tgpt.openai.CostCalculator
 import io.heapy.tgpt.openai.OpenAiService
 import io.heapy.tgpt.openai.TelegramFileService
+import io.heapy.tgpt.openai.outputText
+import io.heapy.tgpt.openai.tokenUsage
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.io.encoding.Base64
@@ -181,7 +182,7 @@ class TgptUpdateProcessor(
             return
         }
 
-        val responseText = extractOutputText(response)
+        val responseText = response.outputText()
             ?: "No response from the model."
 
         // Send reply to Telegram
@@ -202,25 +203,20 @@ class TgptUpdateProcessor(
         }
 
         // Record API call with cost
-        val usage = response.usage()
-        if (usage.isPresent) {
-            val usageVal = usage.get()
-            val inputTokens = usageVal.inputTokens().toInt()
-            val outputTokens = usageVal.outputTokens().toInt()
-            val totalTokens = usageVal.totalTokens().toInt()
+        response.tokenUsage()?.let { usage ->
             val cost = CostCalculator.estimateCost(
                 model = openAiService.model(),
-                inputTokens = inputTokens,
-                outputTokens = outputTokens,
+                inputTokens = usage.input,
+                outputTokens = usage.output,
             )
             val _ = transactionProvider.transaction {
                 apiCallDao.recordApiCall(
                     threadId = threadId,
                     telegramUserId = userId,
                     model = openAiService.model(),
-                    promptTokens = inputTokens,
-                    completionTokens = outputTokens,
-                    totalTokens = totalTokens,
+                    promptTokens = usage.input,
+                    completionTokens = usage.output,
+                    totalTokens = usage.total,
                     estimatedCostUsd = cost,
                 )
             }
@@ -353,7 +349,7 @@ class TgptUpdateProcessor(
             )
             return
         }
-        val checklistText = extractOutputText(response)
+        val checklistText = response.outputText()
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?: "Could not generate checklist."
@@ -633,15 +629,6 @@ class TgptUpdateProcessor(
         }
 
         return null
-    }
-
-    private fun extractOutputText(response: Response): String? {
-        return response.output()
-            .filter { it.isMessage() }
-            .flatMap { it.asMessage().content() }
-            .filter { it.isOutputText() }
-            .joinToString("") { it.asOutputText().text() }
-            .ifBlank { null }
     }
 
     private suspend fun buildResponseInput(

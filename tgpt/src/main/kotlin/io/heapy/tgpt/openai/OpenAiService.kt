@@ -13,6 +13,7 @@ import io.heapy.tgpt.infra.Loom
 import io.heapy.tgpt.infra.configuration.OpenAiConfiguration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.jvm.optionals.getOrNull
 
 class OpenAiService(
     private val client: OpenAIClient,
@@ -48,7 +49,7 @@ class OpenAiService(
                         .build()
                 )
                 .build()
-            client.audio().transcriptions().create(params).asTranscription().text()
+            client.audio().transcriptions().create(params).asTranscription().textOrThrow()
         }
     }
 
@@ -57,4 +58,21 @@ class OpenAiService(
     fun maxTokens(): Int = configuration.maxTokens
 
     private companion object : Logger()
+}
+
+internal fun Response.outputText(): String? =
+    output().getOrNull().orEmpty().asSequence()
+        .filter { it.isMessage() }
+        .flatMap { it.asMessage().content().getOrNull().orEmpty() }
+        .filter { it.isOutputText() }
+        .joinToString("") { it.asOutputText().text().orElse("") }
+        .ifBlank { null }
+
+internal data class TokenUsage(val input: Int, val output: Int, val total: Int)
+
+internal fun Response.tokenUsage(): TokenUsage? {
+    val usage = usage().getOrNull() ?: return null
+    val input = usage.inputTokens().getOrNull()?.toInt() ?: return null
+    val output = usage.outputTokens().getOrNull()?.toInt() ?: return null
+    return TokenUsage(input, output, usage.totalTokens().getOrNull()?.toInt() ?: (input + output))
 }

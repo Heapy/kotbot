@@ -48,9 +48,9 @@ class GptApi(
         client.chat()
             .completions()
             .create(params)
-            .choices()
+            .choicesOrThrow()
             .first()
-            .message()
+            .messageOrThrow()
             .content()
             .orElse("")
     }
