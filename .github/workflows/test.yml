@@ -15,7 +15,10 @@ jobs:
           java-version: "25"
           distribution: "liberica"
       - uses: gradle/actions/setup-gradle@v6.5.0
-      - run: ./gradlew check
+      # tgkotbot also has a live OpenAI test. Only run Telegram checks here.
+      - run: >-
+          ./gradlew :core:manualTests --rerun
+          :tgkotbot:manualTests --rerun --tests 'io.heapy.kotbot.infra.markdown.*'
         env:
           KOTBOT_TOKEN: ${{ secrets.KOTBOT_TOKEN }}
           KOTBOT_QA_USER_ID: ${{ secrets.KOTBOT_QA_USER_ID }}
